@@ -1,0 +1,10 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="HelloWorld" type="Application" factoryName="Application" nameIsGenerated="false">
+    <option name="MAIN_CLASS_NAME" value="jade.Boot" />
+    <module name="POC-ambiente-geo" />
+    <option name="PROGRAM_PARAMETERS" value="-gui -local-host 127.0.0.1 -local-port 8083 customAgent:HelloWorld" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
