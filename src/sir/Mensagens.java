@@ -1,0 +1,36 @@
+package sir;
+
+import jade.core.AID;
+
+public final class Mensagens {
+    public static final String ONTOLOGIA = "dengue-sir";
+    public static final String CONVERSA_PASSO = "passo-";
+    public static final String CONVERSA_EXPOSICAO = "exposicao-";
+
+    private Mensagens() {
+    }
+
+    public static String nomeCelula(int x, int y) {
+        return "celula-" + x + "-" + y;
+    }
+
+    public static AID aidCelula(int x, int y) {
+        return new AID(nomeCelula(x, y), AID.ISLOCALNAME);
+    }
+
+    public static String passo(int t, boolean propagar, int esperadas) {
+        return t + ";" + propagar + ";" + esperadas;
+    }
+
+    public static String exposicao(int t, double i) {
+        return t + ";" + i;
+    }
+
+    public static String estado(int t, double s, double i, double r) {
+        return t + ";" + s + ";" + i + ";" + r;
+    }
+
+    public static String[] campos(String conteudo) {
+        return conteudo.split(";");
+    }
+}
