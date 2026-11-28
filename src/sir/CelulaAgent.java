@@ -43,8 +43,16 @@ public class CelulaAgent extends Agent {
                     block();
                     return;
                 }
+                boolean reiniciar = msg.getConversationId() != null
+                        && msg.getConversationId().startsWith(Mensagens.CONVERSA_REINICIAR);
                 switch (msg.getPerformative()) {
-                    case ACLMessage.REQUEST -> tratarPasso(msg);
+                    case ACLMessage.REQUEST -> {
+                        if (reiniciar) {
+                            tratarReinicio(msg);
+                        } else {
+                            tratarPasso(msg);
+                        }
+                    }
                     case ACLMessage.INFORM -> tratarExposicao(msg);
                     default -> {
                         ACLMessage resposta = msg.createReply();
@@ -69,6 +77,20 @@ public class CelulaAgent extends Agent {
         passoPendente = t;
         esperadas = Integer.parseInt(campos[2]);
         tentarConcluir();
+    }
+
+    private void tratarReinicio(ACLMessage pedido) {
+        String[] campos = Mensagens.campos(pedido.getContent());
+        s = Double.parseDouble(campos[0]);
+        i = Double.parseDouble(campos[1]);
+        r = Double.parseDouble(campos[2]);
+        exposicoes.clear();
+        pedidoPendente = null;
+
+        ACLMessage resposta = pedido.createReply();
+        resposta.setPerformative(ACLMessage.INFORM);
+        resposta.setContent(Mensagens.estado(0, s, i, r));
+        send(resposta);
     }
 
     private void enviarExposicoes(int t) {

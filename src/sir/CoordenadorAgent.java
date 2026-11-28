@@ -12,6 +12,7 @@ import java.util.List;
 
 public class CoordenadorAgent extends Agent {
     public static final String COMANDO_ALTERNAR = "alternar";
+    public static final String COMANDO_RECOMECAR = "recomecar";
 
     private Parametros parametros;
     private List<OuvinteSimulacao> ouvintes;
@@ -19,6 +20,11 @@ public class CoordenadorAgent extends Agent {
 
     private int t = 0;
     private boolean rodando;
+    private boolean concluida;
+    private boolean reinicioPendente;
+    private int reinicios = 0;
+
+    private String conversaAtual;
     private boolean aguardandoRespostas;
     private int respostasEsperadas;
     private int respostasRecebidas;
@@ -47,12 +53,19 @@ public class CoordenadorAgent extends Agent {
             @Override
             protected void onTick() {
                 lerComandos();
-                if (!rodando || aguardandoRespostas) {
+                if (aguardandoRespostas) {
+                    return;
+                }
+                if (reinicioPendente) {
+                    iniciarReinicio();
+                    return;
+                }
+                if (!rodando || concluida) {
                     return;
                 }
                 if (t >= parametros.passos()) {
+                    concluida = true;
                     finalizar();
-                    stop();
                     return;
                 }
                 iniciarPasso();
@@ -61,19 +74,23 @@ public class CoordenadorAgent extends Agent {
         addBehaviour(new ColetarEstados());
     }
 
+    private double[] estadoInicial(int x, int y) {
+        boolean centro = x == parametros.centro() && y == parametros.centro();
+        return centro ? Parametros.ESTADO_CENTRO.clone() : new double[]{1.0, 0.0, 0.0};
+    }
+
     private void criarCelulas() {
         int lado = parametros.lado();
         s = new double[lado][lado];
         i = new double[lado][lado];
         r = new double[lado][lado];
-        int c = parametros.centro();
         ContainerController container = getContainerController();
         for (int x = 0; x < lado; x++) {
             for (int y = 0; y < lado; y++) {
-                boolean centro = x == c && y == c;
-                s[x][y] = centro ? Parametros.ESTADO_CENTRO[0] : 1.0;
-                i[x][y] = centro ? Parametros.ESTADO_CENTRO[1] : 0.0;
-                r[x][y] = centro ? Parametros.ESTADO_CENTRO[2] : 0.0;
+                double[] inicial = estadoInicial(x, y);
+                s[x][y] = inicial[0];
+                i[x][y] = inicial[1];
+                r[x][y] = inicial[2];
                 try {
                     container.createNewAgent(Mensagens.nomeCelula(x, y), CelulaAgent.class.getName(),
                             new Object[]{x, y, lado, s[x][y], i[x][y], r[x][y]}).start();
@@ -89,17 +106,35 @@ public class CoordenadorAgent extends Agent {
         while ((comando = getO2AObject()) != null) {
             if (COMANDO_ALTERNAR.equals(comando)) {
                 rodando = !rodando;
+            } else if (COMANDO_RECOMECAR.equals(comando)) {
+                rodando = false;
+                reinicioPendente = true; // só depois que o passo em andamento terminar
             }
         }
+    }
+
+    private ACLMessage novoPedido(String conversa, String conteudo, int x, int y) {
+        ACLMessage pedido = new ACLMessage(ACLMessage.REQUEST);
+        pedido.setProtocol(FIPANames.InteractionProtocol.FIPA_REQUEST);
+        pedido.setOntology(Mensagens.ONTOLOGIA);
+        pedido.setConversationId(conversa);
+        pedido.setContent(conteudo);
+        pedido.addReceiver(Mensagens.aidCelula(x, y));
+        return pedido;
+    }
+
+    private void comecarConversa(String conversa) {
+        conversaAtual = conversa;
+        respostasEsperadas = 0;
+        respostasRecebidas = 0;
+        mensagensPasso = 0;
+        inicioPasso = System.currentTimeMillis();
     }
 
     private void iniciarPasso() {
         int proximo = t + 1;
         int lado = parametros.lado();
-        respostasEsperadas = 0;
-        respostasRecebidas = 0;
-        mensagensPasso = 0;
-        inicioPasso = System.currentTimeMillis();
+        comecarConversa(Mensagens.CONVERSA_PASSO + proximo);
 
         for (int x = 0; x < lado; x++) {
             for (int y = 0; y < lado; y++) {
@@ -118,15 +153,23 @@ public class CoordenadorAgent extends Agent {
                 if (!propagar && esperadas == 0) {
                     continue;
                 }
-                ACLMessage pedido = new ACLMessage(ACLMessage.REQUEST);
-                pedido.setProtocol(FIPANames.InteractionProtocol.FIPA_REQUEST);
-                pedido.setOntology(Mensagens.ONTOLOGIA);
-                pedido.setConversationId(Mensagens.CONVERSA_PASSO + proximo);
-                pedido.setContent(Mensagens.passo(proximo, propagar, esperadas));
-                pedido.addReceiver(Mensagens.aidCelula(x, y));
-                send(pedido);
+                send(novoPedido(conversaAtual, Mensagens.passo(proximo, propagar, esperadas), x, y));
                 respostasEsperadas++;
                 mensagensPasso += 2 + (propagar ? vizinhasValidas : 0);
+            }
+        }
+        aguardandoRespostas = true;
+    }
+
+    private void iniciarReinicio() {
+        reinicioPendente = false;
+        comecarConversa(Mensagens.CONVERSA_REINICIAR + (++reinicios));
+        int lado = parametros.lado();
+        for (int x = 0; x < lado; x++) {
+            for (int y = 0; y < lado; y++) {
+                double[] inicial = estadoInicial(x, y);
+                send(novoPedido(conversaAtual, Mensagens.reiniciar(inicial[0], inicial[1], inicial[2]), x, y));
+                respostasEsperadas++;
             }
         }
         aguardandoRespostas = true;
@@ -135,10 +178,14 @@ public class CoordenadorAgent extends Agent {
     private class ColetarEstados extends CyclicBehaviour {
         @Override
         public void action() {
-            MessageTemplate doPasso = MessageTemplate.and(
+            if (conversaAtual == null) {
+                block();
+                return;
+            }
+            MessageTemplate daConversa = MessageTemplate.and(
                     MessageTemplate.MatchOntology(Mensagens.ONTOLOGIA),
-                    MessageTemplate.MatchConversationId(Mensagens.CONVERSA_PASSO + (t + 1)));
-            ACLMessage msg = receive(doPasso);
+                    MessageTemplate.MatchConversationId(conversaAtual));
+            ACLMessage msg = receive(daConversa);
             if (msg == null) {
                 block();
                 return;
@@ -157,8 +204,15 @@ public class CoordenadorAgent extends Agent {
             }
             respostasRecebidas++;
             if (respostasRecebidas == respostasEsperadas) {
-                t++;
                 aguardandoRespostas = false;
+                if (conversaAtual.startsWith(Mensagens.CONVERSA_REINICIAR)) {
+                    t = 0;
+                    concluida = false;
+                    mensagensPasso = 0;
+                    System.out.println("Simulação reiniciada.");
+                } else {
+                    t++;
+                }
                 notificar(System.currentTimeMillis() - inicioPasso);
             }
         }

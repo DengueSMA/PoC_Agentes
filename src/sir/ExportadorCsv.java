@@ -16,7 +16,6 @@ public class ExportadorCsv implements OuvinteSimulacao {
         this.serie = pasta.resolve("serie.csv");
         try {
             Files.createDirectories(pasta);
-            Files.writeString(serie, "t,S,I,R,celulas_infectadas,mensagens,ms\n");
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -27,6 +26,9 @@ public class ExportadorCsv implements OuvinteSimulacao {
         String linha = inst.t() + "," + inst.totalS() + "," + inst.totalI() + "," + inst.totalR() + ","
                 + inst.celulasInfectadas() + "," + inst.mensagens() + "," + inst.duracaoMs() + "\n";
         try {
+            if (inst.t() == 0) {
+                Files.writeString(serie, "t,S,I,R,celulas_infectadas,mensagens,ms\n");
+            }
             Files.writeString(serie, linha, StandardOpenOption.APPEND);
             if (inst.t() % 5 == 0) {
                 Files.writeString(pasta.resolve(String.format("grade_i_t%02d.csv", inst.t())), grade(inst.i()));

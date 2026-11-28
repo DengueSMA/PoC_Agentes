@@ -5,6 +5,7 @@ import jade.core.AID;
 public final class Mensagens {
     public static final String ONTOLOGIA = "dengue-sir";
     public static final String CONVERSA_PASSO = "passo-";
+    public static final String CONVERSA_REINICIAR = "reiniciar-";
     public static final String CONVERSA_EXPOSICAO = "exposicao-";
 
     private Mensagens() {
@@ -20,6 +21,10 @@ public final class Mensagens {
 
     public static String passo(int t, boolean propagar, int esperadas) {
         return t + ";" + propagar + ";" + esperadas;
+    }
+
+    public static String reiniciar(double s, double i, double r) {
+        return s + ";" + i + ";" + r;
     }
 
     public static String exposicao(int t, double i) {
