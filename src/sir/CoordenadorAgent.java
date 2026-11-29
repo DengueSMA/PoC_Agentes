@@ -25,6 +25,7 @@ public class CoordenadorAgent extends Agent {
     private int reinicios = 0;
 
     private String conversaAtual;
+    private String conversaComAviso;
     private boolean aguardandoRespostas;
     private int respostasEsperadas;
     private int respostasRecebidas;
@@ -175,6 +176,21 @@ public class CoordenadorAgent extends Agent {
         aguardandoRespostas = true;
     }
 
+    // Mensagem da conversa atual que não veio de uma célula. Na prática é o AMS do JADE avisando
+    // que não encontrou uma célula (FAILURE "Agent not found"): acontece ao fechar o programa no
+    // meio de um passo, ou se uma célula morrer. Sem o estado dela o passo não fecha, então a
+    // simulação pausa com um aviso, em vez de derrubar o coordenador ou inventar valores.
+    private void avisarMensagemInesperada(ACLMessage msg) {
+        if (conversaAtual.equals(conversaComAviso)) {
+            return; // um aviso por conversa basta
+        }
+        conversaComAviso = conversaAtual;
+        rodando = false;
+        System.err.println("Coordenador: mensagem inesperada de " + msg.getSender().getLocalName()
+                + " (" + ACLMessage.getPerformative(msg.getPerformative()) + ") na conversa " + conversaAtual
+                + "; simulação pausada. Conteúdo: " + msg.getContent());
+    }
+
     private class ColetarEstados extends CyclicBehaviour {
         @Override
         public void action() {
@@ -188,6 +204,10 @@ public class CoordenadorAgent extends Agent {
             ACLMessage msg = receive(daConversa);
             if (msg == null) {
                 block();
+                return;
+            }
+            if (!Mensagens.ehCelula(msg.getSender())) {
+                avisarMensagemInesperada(msg);
                 return;
             }
             String[] nome = msg.getSender().getLocalName().split("-");

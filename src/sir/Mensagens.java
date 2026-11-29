@@ -7,12 +7,17 @@ public final class Mensagens {
     public static final String CONVERSA_PASSO = "passo-";
     public static final String CONVERSA_REINICIAR = "reiniciar-";
     public static final String CONVERSA_EXPOSICAO = "exposicao-";
+    public static final String PREFIXO_CELULA = "celula-";
 
     private Mensagens() {
     }
 
     public static String nomeCelula(int x, int y) {
-        return "celula-" + x + "-" + y;
+        return PREFIXO_CELULA + x + "-" + y;
+    }
+
+    public static boolean ehCelula(AID aid) {
+        return aid != null && aid.getLocalName().startsWith(PREFIXO_CELULA);
     }
 
     public static AID aidCelula(int x, int y) {
