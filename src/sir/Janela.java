@@ -18,8 +18,10 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.RenderingHints;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 public class Janela extends JFrame implements OuvinteSimulacao {
     private static final Color COR_S = new Color(44, 160, 44);
@@ -39,6 +41,16 @@ public class Janela extends JFrame implements OuvinteSimulacao {
     private final Grafico grafico = new Grafico();
     private boolean rodando = false;
     private int recuperacoes = 0; // desde o início ou o último Recomeçar
+    private Supplier<Path> pastaDeSaida = () -> Path.of("saida");
+
+    /** Para a janela mostrar em que pasta a execução atual está sendo gravada. */
+    public void mostrarPastaDeSaida(Supplier<Path> pasta) {
+        this.pastaDeSaida = pasta;
+    }
+
+    private String pastaAtual() {
+        return escapar(pastaDeSaida.get().toString().replace('\\', '/'));
+    }
 
     public Janela(Parametros parametros) {
         super("Simulador SIR celular - agentes JADE");
@@ -112,9 +124,10 @@ public class Janela extends JFrame implements OuvinteSimulacao {
             }
             grafico.adicionar(inst);
             int celulas = inst.lado() * inst.lado();
-            String recuperada = recuperacoes == 0 ? "<br>&nbsp;"
+            String recuperada = recuperacoes == 0
+                    ? "<br><font color='#777777'>Saída em " + pastaAtual() + "</font>"
                     : String.format("<br><font color='#b35c00'><b>Execução recuperada %d vez(es)</b>"
-                            + " &nbsp; detalhes em saida/execucao.log</font>", recuperacoes);
+                            + " &nbsp; detalhes em %s/execucao.log</font>", recuperacoes, pastaAtual());
             status.setText(String.format("<html><b>t = %d / %d</b> &nbsp;&nbsp; S = %.1f%% &nbsp; I = %.1f%% &nbsp; R = %.1f%%"
                             + "<br>células com infectados: %d &nbsp;&nbsp; mensagens no passo: %d (%d ms)%s</html>",
                     inst.t(), parametros.passos(), 100 * inst.totalS() / celulas, 100 * inst.totalI() / celulas,
@@ -135,7 +148,7 @@ public class Janela extends JFrame implements OuvinteSimulacao {
             String cor = nivel == Nivel.ERRO ? "#c62828" : "#b35c00";
             String rotulo = nivel == Nivel.ERRO ? "Falha" : "Recuperando";
             status.setText("<html><font color='" + cor + "'><b>" + rotulo + ":</b> " + escapar(resumir(texto))
-                    + "</font><br>Detalhes em saida/execucao.log<br>&nbsp;</html>");
+                    + "</font><br>Detalhes em " + pastaAtual() + "/execucao.log<br>&nbsp;</html>");
             if (nivel == Nivel.ERRO) {
                 rodando = false;
                 botaoIniciar.setText("Continuar");

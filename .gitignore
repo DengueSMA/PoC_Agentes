@@ -4,10 +4,7 @@ APDescription.txt
 MTPs-Main-Container.txt
 saida/
 
-# Gerados pelo IntelliJ a partir do pom.xml
+# Configuração local do IntelliJ: ele recria tudo a partir do pom.xml ao abrir a pasta.
+# As configurações de execução compartilhadas ficam em .run/.
+.idea/
 *.iml
-.idea/modules.xml
-.idea/libraries/
-.idea/compiler.xml
-.idea/encodings.xml
-.idea/jarRepositories.xml

@@ -23,8 +23,10 @@ Windows (PowerShell):
 
 Se o Maven reclamar de "release version 25 not supported", o `JAVA_HOME` está apontando para um JDK antigo.
 
-No **IntelliJ**: *File → Open* na pasta do projeto (ele carrega o `pom.xml`), escolha o SDK 25 e rode a
-configuração **SimuladorSIR**.
+No **IntelliJ**: *File → Open* na pasta do projeto. Ele importa o `pom.xml` sozinho; se pedir, escolha
+um JDK 25 e aceite o aviso do nível de linguagem 25. As configurações **SimuladorSIR**, **TesteFalhas** e
+**HelloWorld** vêm em `.run/`. Se os arquivos não aparecerem no painel, use *Reload All Maven Projects*
+(`Ctrl+Shift+A`).
 
 ## Parâmetros
 
@@ -39,8 +41,14 @@ configuração **SimuladorSIR**.
 
 ## Saída
 
-`saida/serie.csv` (totais por passo, com a coluna `recuperacoes`), `saida/grade_i_tNN.csv` e
-`saida/execucao.log` (recuperações e se a execução foi recuperada).
+Cada execução vai para uma pasta própria, `saida/AAAA-MM-DD_HH-MM-SS/` (abrir o programa e cada
+Recomeçar começam uma execução nova). Dentro dela:
+
+- `serie.csv`: totais por passo, com a coluna `recuperacoes`;
+- `grade_i_tNN.csv`: a grade de infectados a cada 5 passos;
+- `execucao.log`: parâmetros, recuperações e, no fim, se a execução foi recuperada.
+
+O nome da pasta mais recente fica em `saida/ultima.txt`, e a janela mostra onde a execução está sendo salva.
 
 ## JADE
 

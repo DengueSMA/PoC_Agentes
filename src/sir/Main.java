@@ -21,11 +21,13 @@ public class Main {
         ContainerController container = Runtime.instance().createMainContainer(perfil);
 
         List<OuvinteSimulacao> ouvintes = new ArrayList<>();
-        ouvintes.add(new ExportadorCsv(Path.of("saida")));
+        ExportadorCsv exportador = new ExportadorCsv(Path.of("saida"));
+        ouvintes.add(exportador);
         Janela[] janela = new Janela[1];
         if (parametros.janela()) {
             SwingUtilities.invokeAndWait(() -> {
                 janela[0] = new Janela(parametros);
+                janela[0].mostrarPastaDeSaida(exportador::pasta);
                 janela[0].setVisible(true);
             });
             ouvintes.add(janela[0]);

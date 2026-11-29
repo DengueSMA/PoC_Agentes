@@ -3,7 +3,7 @@
 Configura o IntelliJ (Linux) para este projeto, sem passos manuais:
   1. JDK 25 em ~/.jdks (baixa o Eclipse Temurin se não houver);
   2. cadastra no IntelliJ o SDK chamado "25";
-  3. deixa o projeto em SDK "25" e language level 25 (.idea/misc.xml).
+  3. se o projeto já foi aberto antes, deixa SDK "25" e language level 25 (.idea/misc.xml).
 
 Uso (com o IntelliJ FECHADO, senão ele sobrescreve a configuração ao sair):
     python3 testes/configurar_intellij.py [pasta-do-projeto] [--abrir]
@@ -125,9 +125,14 @@ def cadastrar_sdk(config, jdk):
 
 
 def fixar_projeto(projeto):
+    if not (projeto / "pom.xml").exists():
+        falhar(f"{projeto} não tem pom.xml: informe a pasta do projeto.")
     caminho = projeto / ".idea" / "misc.xml"
     if not caminho.exists():
-        falhar(f"{caminho} não existe: informe a pasta do projeto.")
+        # Clone novo, nunca aberto: o IntelliJ cria a .idea ao importar o pom.xml. Não criar a .idea
+        # aqui, senão ele a trata como projeto já existente e não importa o Maven.
+        print(f"Projeto {projeto}: o IntelliJ configura pelo pom.xml (Java 25) ao abrir")
+        return
     texto = caminho.read_text(encoding="utf-8")
     novo = re.sub(r'languageLevel="[^"]*"', 'languageLevel="JDK_25"', texto)
     novo = re.sub(r'project-jdk-name="[^"]*"', f'project-jdk-name="{NOME_SDK}"', novo)

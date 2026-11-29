@@ -11,6 +11,10 @@ falhas=0
 ok()    { echo "  PASSOU  $1"; }
 falha() { echo "  FALHOU  $1  (ver $2)"; falhas=$((falhas + 1)); }
 
+if (exec 3<>/dev/tcp/127.0.0.1/1099) 2>/dev/null; then
+    echo "A porta 1099 do JADE está em uso: feche a simulação que estiver aberta (janela ou IntelliJ) e rode de novo."
+    exit 1
+fi
 echo "Java: $("$JDK/bin/java" -version 2>&1 | head -1)"
 rm -rf "$R"; mkdir -p "$R/classes"
 # Compila o projeto pelo Maven Wrapper e pega o classpath das dependências.
@@ -30,6 +34,9 @@ automato() {
     MPLBACKEND=Agg python3 "$1/scripts/comparar_com_automato.py" "$POC_MODELOS" > "$1/automato.txt" 2>&1
 }
 
+# Log da execução mais recente gravada em resultados/<nome>/saida (ver saida/ultima.txt).
+log_de() { echo "$R/$1/saida/$(cat "$R/$1/saida/ultima.txt" 2>/dev/null)/execucao.log"; }
+
 # executa <nome> <classe e argumentos...> dentro de resultados/<nome>
 executa() {
     local nome="$1"; shift
@@ -39,7 +46,7 @@ executa() {
 
 echo "1. Execução normal (50x50, 35 passos)"
 executa normal sir.Main lado=50 passos=35 intervalo=0 janela=false
-if [ $? -eq 0 ] && grep -q "Execução recuperada: não" "$R/normal/saida/execucao.log"; then
+if [ $? -eq 0 ] && grep -q "Execução recuperada: não" "$(log_de normal)"; then
     ok "conclui sem recuperações"; else falha "conclui sem recuperações" "$R/normal"; fi
 if automato "$R/normal"; then ok "igual ao autômato: $(tail -1 "$R/normal/automato.txt")"
 else falha "comparação com o autômato" "$R/normal/automato.txt"; fi
@@ -47,6 +54,11 @@ else falha "comparação com o autômato" "$R/normal/automato.txt"; fi
 echo "2. Recomeçar (no meio, depois de concluída, de novo)"
 executa recomecar sir.TesteRecomecar
 if [ "$(grep -c '^TESTE' "$R/recomecar/saida.txt")" = 3 ]; then ok "3 cenários"; else falha "Recomeçar" "$R/recomecar"; fi
+# Início + 2 Recomeçar = 3 execuções, cada uma na sua pasta, com início e fim no próprio log.
+pastas=$(find "$R/recomecar/saida" -mindepth 1 -maxdepth 1 -type d | wc -l)
+completas=$(grep -l "Início" "$R"/recomecar/saida/*/execucao.log 2>/dev/null | xargs -r grep -l "concluída\|Recomeçar: esta execução termina" | wc -l)
+if [ "$pastas" = 3 ] && [ "$completas" = 3 ]; then ok "uma pasta por execução (3 pastas, cada uma com o seu log)"
+else falha "uma pasta por execução ($pastas pastas, $completas logs completos)" "$R/recomecar/saida"; fi
 
 echo "3. Fechar o programa no meio de um passo (5 sementes)"
 for s in 1 2 3 5 8; do
@@ -59,8 +71,8 @@ echo "4. Falhas de células (devem se recuperar e bater com o autômato)"
 for modo in morte1 morte3 travada persistente; do
     executa "$modo" sir.TesteRecuperacao "$modo"
     if grep -q "concluiu = true" "$R/$modo/saida.txt" && automato "$R/$modo"; then
-        ok "$modo: $(grep -o 'Execução recuperada: sim, [0-9]*' "$R/$modo/saida/execucao.log") recuperação(ões)"
-    elif grep -q "bloqueou o registro\|não foi possível recriar" "$R/$modo/saida/execucao.log" 2>/dev/null; then
+        ok "$modo: $(grep -o 'Execução recuperada: sim, [0-9]*' "$(log_de "$modo")") recuperação(ões)"
+    elif grep -q "bloqueou o registro\|não foi possível recriar" "$(log_de "$modo")" 2>/dev/null; then
         echo "  ATENÇÃO $modo: caiu no defeito conhecido do JADE (pausou com ERRO, não congelou). Rode de novo."
     else falha "$modo" "$R/$modo"; fi
 done

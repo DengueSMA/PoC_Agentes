@@ -103,9 +103,7 @@ public class CoordenadorAgent extends Agent {
         setEnabledO2ACommunication(true, 0);
 
         criarCelulas();
-        registrar(Nivel.INFO, "Início: lado=" + parametros.lado() + ", passos=" + parametros.passos()
-                + ", limite de espera=" + parametros.limiteMs() + " ms, máximo de " + MAX_TENTATIVAS
-                + " recuperações seguidas.");
+        registrar(Nivel.INFO, descreverInicio("Início"));
         notificar(0);
         rodando = !parametros.janela();
         System.out.println("Coordenador: " + parametros.lado() * parametros.lado() + " células criadas.");
@@ -379,8 +377,10 @@ public class CoordenadorAgent extends Agent {
             recuperacoesNoPasso = 0;
             totalRecuperacoes = 0;
             passosRecuperados.clear();
-            registrar(Nivel.INFO, "Simulação reiniciada (Recomeçar).");
+            // Fecha o registro da execução anterior; o t = 0 abre a pasta da nova, que recebe o início.
+            registrar(Nivel.INFO, "Recomeçar: esta execução termina aqui; a nova segue em outra pasta.");
             notificar(duracao);
+            registrar(Nivel.INFO, descreverInicio("Início (Recomeçar)"));
         } else if (conversaAtual.startsWith(Mensagens.CONVERSA_RECUPERAR)) {
             registrar(Nivel.RECUPERACAO, "Passo " + (t + 1) + ": células restauradas ao estado de t = " + t
                     + "; o passo será refeito.");
@@ -600,6 +600,11 @@ public class CoordenadorAgent extends Agent {
     }
 
     // ---------------------------------------------------------------- registro e ouvintes
+
+    private String descreverInicio(String rotulo) {
+        return rotulo + ": lado=" + parametros.lado() + ", passos=" + parametros.passos() + ", limite de espera="
+                + parametros.limiteMs() + " ms, máximo de " + MAX_TENTATIVAS + " recuperações seguidas.";
+    }
 
     private void registrar(Nivel nivel, String texto) {
         (nivel == Nivel.INFO ? System.out : System.err).println(texto);
