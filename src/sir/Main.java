@@ -42,6 +42,11 @@ public class Main {
             });
         }
 
+        // Janela de administração do JADE, para testar a recuperação na mão: botão direito numa
+        // célula -> Kill (morte) ou Suspend (travada).
+        if (parametros.rma()) {
+            container.createNewAgent("rma", "jade.tools.rma.rma", null).start();
+        }
         if (parametros.sniffer()) {
             container.createNewAgent("sniffer", "jade.tools.sniffer.Sniffer", null).start();
         }

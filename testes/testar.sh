@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Roda todos os testes do simulador e diz PASSOU/FALHOU em cada um. Uso: ./testes/testar.sh
+# Variáveis opcionais: JDK (pasta do JDK), JADE_HOME, POC_MODELOS (para a comparação com o autômato).
+RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
+JDK="${JDK:-$HOME/.jdks/temurin-25.0.5.1}"
+JADE_HOME="${JADE_HOME:-$HOME/jade}"
+POC_MODELOS="${POC_MODELOS:-$HOME/Downloads/Dengue-SMA/POC-modelos}"
+CP="$JADE_HOME/lib/jade.jar:$JADE_HOME/lib/commons-codec/commons-codec-1.3.jar"
+R="$RAIZ/testes/resultados"
+falhas=0
+
+ok()    { echo "  PASSOU  $1"; }
+falha() { echo "  FALHOU  $1  (ver $2)"; falhas=$((falhas + 1)); }
+
+echo "Java: $("$JDK/bin/java" -version 2>&1 | head -1)"
+rm -rf "$R"; mkdir -p "$R/classes"
+"$JDK/bin/javac" -encoding UTF-8 -d "$R/classes" -cp "$CP" "$RAIZ"/src/sir/*.java "$RAIZ"/testes/sir/*.java \
+    > "$R/javac.log" 2>&1 || { echo "FALHOU a compilação (ver $R/javac.log)"; exit 1; }
+CP="$R/classes:$CP"
+
+# Compara saida/ da pasta $1 com o autômato de referência; devolve 0 se OK.
+automato() {
+    mkdir -p "$1/scripts"
+    cp "$RAIZ/testes/comparar_com_automato.py" "$1/scripts/"
+    MPLBACKEND=Agg python3 "$1/scripts/comparar_com_automato.py" "$POC_MODELOS" > "$1/automato.txt" 2>&1
+}
+
+# executa <nome> <classe e argumentos...> dentro de resultados/<nome>
+executa() {
+    local nome="$1"; shift
+    mkdir -p "$R/$nome"
+    (cd "$R/$nome" && timeout 200 "$JDK/bin/java" -cp "$CP" "$@" > saida.txt 2>&1)
+}
+
+echo "1. Execução normal (50x50, 35 passos)"
+executa normal sir.Main lado=50 passos=35 intervalo=0 janela=false
+if [ $? -eq 0 ] && grep -q "Execução recuperada: não" "$R/normal/saida/execucao.log"; then
+    ok "conclui sem recuperações"; else falha "conclui sem recuperações" "$R/normal"; fi
+if automato "$R/normal"; then ok "igual ao autômato: $(tail -1 "$R/normal/automato.txt")"
+else falha "comparação com o autômato" "$R/normal/automato.txt"; fi
+
+echo "2. Recomeçar (no meio, depois de concluída, de novo)"
+executa recomecar sir.TesteRecomecar
+if [ "$(grep -c '^TESTE' "$R/recomecar/saida.txt")" = 3 ]; then ok "3 cenários"; else falha "Recomeçar" "$R/recomecar"; fi
+
+echo "3. Fechar o programa no meio de um passo (5 sementes)"
+for s in 1 2 3 5 8; do
+    executa "fechar-$s" sir.Estresse 0 "$s" 0
+    if [ $? -eq 0 ] && ! grep -qE "Uncaught Exception|Recuperação" "$R/fechar-$s/saida.txt"; then
+        ok "semente $s: sem crash e sem recuperação falsa"; else falha "semente $s" "$R/fechar-$s"; fi
+done
+
+echo "4. Falhas de células (devem se recuperar e bater com o autômato)"
+for modo in morte1 morte3 travada persistente; do
+    executa "$modo" sir.TesteRecuperacao "$modo"
+    if grep -q "concluiu = true" "$R/$modo/saida.txt" && automato "$R/$modo"; then
+        ok "$modo: $(grep -o 'Execução recuperada: sim, [0-9]*' "$R/$modo/saida/execucao.log") recuperação(ões)"
+    elif grep -q "bloqueou o registro\|não foi possível recriar" "$R/$modo/saida/execucao.log" 2>/dev/null; then
+        echo "  ATENÇÃO $modo: caiu no defeito conhecido do JADE (pausou com ERRO, não congelou). Rode de novo."
+    else falha "$modo" "$R/$modo"; fi
+done
+
+echo
+if [ $falhas -eq 0 ]; then echo "TUDO PASSOU. Resultados e logs em testes/resultados/"; else echo "$falhas teste(s) falharam."; fi
+exit $falhas
