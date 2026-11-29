@@ -3,15 +3,15 @@
 Configura o IntelliJ (Linux) para este projeto, sem passos manuais:
   1. JDK 25 em ~/.jdks (baixa o Eclipse Temurin se não houver);
   2. cadastra no IntelliJ o SDK chamado "25";
-  3. define a variável JADE_HOME usada pela biblioteca JADE do projeto;
-  4. deixa o projeto em SDK "25" e language level 25 (.idea/misc.xml).
+  3. deixa o projeto em SDK "25" e language level 25 (.idea/misc.xml).
 
 Uso (com o IntelliJ FECHADO, senão ele sobrescreve a configuração ao sair):
     python3 testes/configurar_intellij.py [pasta-do-projeto] [--abrir]
 
 Os arquivos alterados ganham uma cópia .bak ao lado.
 O aceite dos termos da especificação beta, se o IntelliJ pedir, continua sendo um clique seu.
-Variáveis opcionais: IDEA_CONFIG (pasta de configuração do IntelliJ), JADE_HOME.
+O JADE não precisa de configuração: vem pelo pom.xml.
+Variáveis opcionais: IDEA_CONFIG (pasta de configuração do IntelliJ).
 """
 
 import glob
@@ -124,19 +124,6 @@ def cadastrar_sdk(config, jdk):
     print(f'SDK "{NOME_SDK}" cadastrado: {jdk} ({len(modulos)} módulos)')
 
 
-def definir_jade_home(config):
-    jade = Path(os.environ.get("JADE_HOME", CASA / "jade"))
-    if not (jade / "lib" / "jade.jar").exists():
-        falhar(f"jade.jar não encontrado em {jade}/lib. Defina JADE_HOME com a pasta do JADE.")
-    caminho = config / "path.macros.xml"
-    arvore, macros = ler_xml(caminho, "PathMacrosImpl")
-    for antigo in macros.findall("macro[@name='JADE_HOME']"):
-        macros.remove(antigo)
-    ET.SubElement(macros, "macro", name="JADE_HOME", value=str(jade))
-    gravar(arvore, caminho)
-    print(f"JADE_HOME = {jade}")
-
-
 def fixar_projeto(projeto):
     caminho = projeto / ".idea" / "misc.xml"
     if not caminho.exists():
@@ -167,7 +154,6 @@ def main():
         falhar("o IntelliJ está aberto. Feche-o (File > Exit) e rode de novo.")
     config = achar_config()
     cadastrar_sdk(config, achar_jdk())
-    definir_jade_home(config)
     fixar_projeto(projeto)
     if "--abrir" in sys.argv:
         abrir(projeto)

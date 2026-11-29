@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # Roda todos os testes do simulador e diz PASSOU/FALHOU em cada um. Uso: ./testes/testar.sh
-# Variáveis opcionais: JDK (pasta do JDK), JADE_HOME, POC_MODELOS (para a comparação com o autômato).
+# Variáveis opcionais: JDK (pasta do JDK), JADE_VERSION (4.6.0-pos-java25 ou 4.6.0),
+# POC_MODELOS (para a comparação com o autômato).
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 JDK="${JDK:-$HOME/.jdks/temurin-25.0.5.1}"
-JADE_HOME="${JADE_HOME:-$HOME/jade}"
 POC_MODELOS="${POC_MODELOS:-$HOME/Downloads/Dengue-SMA/POC-modelos}"
-CP="$JADE_HOME/lib/jade.jar:$JADE_HOME/lib/commons-codec/commons-codec-1.3.jar"
 R="$RAIZ/testes/resultados"
 falhas=0
 
@@ -14,9 +13,15 @@ falha() { echo "  FALHOU  $1  (ver $2)"; falhas=$((falhas + 1)); }
 
 echo "Java: $("$JDK/bin/java" -version 2>&1 | head -1)"
 rm -rf "$R"; mkdir -p "$R/classes"
-"$JDK/bin/javac" -encoding UTF-8 -d "$R/classes" -cp "$CP" "$RAIZ"/src/sir/*.java "$RAIZ"/testes/sir/*.java \
-    > "$R/javac.log" 2>&1 || { echo "FALHOU a compilação (ver $R/javac.log)"; exit 1; }
-CP="$R/classes:$CP"
+# Compila o projeto pelo Maven Wrapper e pega o classpath das dependências.
+(cd "$RAIZ" && JAVA_HOME="$JDK" ./mvnw -B -q ${JADE_VERSION:+-Djade.version=$JADE_VERSION} clean compile \
+    dependency:build-classpath -Dmdep.outputFile="$R/classpath.txt") > "$R/maven.log" 2>&1 \
+    || { echo "FALHOU o Maven (ver $R/maven.log)"; exit 1; }
+DEPS="$(cat "$R/classpath.txt")"
+echo "JADE: $(tr ':' '\n' < "$R/classpath.txt" | grep '/jade-' | sed 's#.*/##')"
+"$JDK/bin/javac" -encoding UTF-8 -d "$R/classes" -cp "$RAIZ/target/classes:$DEPS" "$RAIZ"/testes/sir/*.java \
+    > "$R/javac.log" 2>&1 || { echo "FALHOU a compilação dos testes (ver $R/javac.log)"; exit 1; }
+CP="$R/classes:$RAIZ/target/classes:$DEPS"
 
 # Compara saida/ da pasta $1 com o autômato de referência; devolve 0 se OK.
 automato() {

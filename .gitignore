@@ -1,4 +1,13 @@
 out/
+target/
 APDescription.txt
 MTPs-Main-Container.txt
 saida/
+
+# Gerados pelo IntelliJ a partir do pom.xml
+*.iml
+.idea/modules.xml
+.idea/libraries/
+.idea/compiler.xml
+.idea/encodings.xml
+.idea/jarRepositories.xml
