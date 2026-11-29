@@ -18,7 +18,10 @@ public class CelulaAgent extends Agent {
     private int passoPendente;
     private int esperadas;
 
-    private final Map<Integer, double[]> exposicoes = new HashMap<>();
+    // Exposições recebidas, por conversa do passo. Cada tentativa de um passo (a original e as
+    // refeitas numa recuperação) tem uma conversa própria, então uma exposição atrasada de uma
+    // tentativa que falhou nunca é somada na tentativa seguinte.
+    private final Map<String, double[]> exposicoes = new HashMap<>();
 
     @Override
     protected void setup() {
@@ -43,11 +46,9 @@ public class CelulaAgent extends Agent {
                     block();
                     return;
                 }
-                boolean reiniciar = msg.getConversationId() != null
-                        && msg.getConversationId().startsWith(Mensagens.CONVERSA_REINICIAR);
                 switch (msg.getPerformative()) {
                     case ACLMessage.REQUEST -> {
-                        if (reiniciar) {
+                        if (Mensagens.ehReinicio(msg.getConversationId())) {
                             tratarReinicio(msg);
                         } else {
                             tratarPasso(msg);
@@ -71,7 +72,7 @@ public class CelulaAgent extends Agent {
 
         // Envia antes de atualizar: as vizinhas precisam do i(t-1).
         if (propagar) {
-            enviarExposicoes(t);
+            enviarExposicoes(t, pedido.getConversationId());
         }
         pedidoPendente = pedido;
         passoPendente = t;
@@ -93,10 +94,10 @@ public class CelulaAgent extends Agent {
         send(resposta);
     }
 
-    private void enviarExposicoes(int t) {
+    private void enviarExposicoes(int t, String conversaDoPasso) {
         ACLMessage exposicao = new ACLMessage(ACLMessage.INFORM);
         exposicao.setOntology(Mensagens.ONTOLOGIA);
-        exposicao.setConversationId(Mensagens.CONVERSA_EXPOSICAO + t);
+        exposicao.setConversationId(conversaDoPasso);
         exposicao.setContent(Mensagens.exposicao(t, i));
         for (Vizinhanca v : Vizinhanca.values()) {
             if (Vizinhanca.dentro(x + v.dx, y + v.dy, lado)) {
@@ -108,11 +109,10 @@ public class CelulaAgent extends Agent {
 
     private void tratarExposicao(ACLMessage msg) {
         String[] campos = Mensagens.campos(msg.getContent());
-        int t = Integer.parseInt(campos[0]);
         double iVizinha = Double.parseDouble(campos[1]);
 
         // Pode chegar antes do REQUEST do mesmo passo: fica guardada até lá.
-        double[] acumulado = exposicoes.computeIfAbsent(t, k -> new double[2]);
+        double[] acumulado = exposicoes.computeIfAbsent(msg.getConversationId(), k -> new double[2]);
         acumulado[0] += Parametros.MU * iVizinha;
         acumulado[1]++;
         tentarConcluir();
@@ -122,11 +122,13 @@ public class CelulaAgent extends Agent {
         if (pedidoPendente == null) {
             return;
         }
-        double[] acumulado = exposicoes.getOrDefault(passoPendente, new double[2]);
+        double[] acumulado = exposicoes.getOrDefault(pedidoPendente.getConversationId(), new double[2]);
         if (acumulado[1] < esperadas) {
             return;
         }
-        exposicoes.remove(passoPendente);
+        // O próximo passo só começa depois que todas as células responderem, então nada guardado
+        // aqui pertence a ele: o que sobrar são exposições de tentativas abandonadas.
+        exposicoes.clear();
 
         double[] novo = Regra.aplicar(s, i, r, acumulado[0]);
         s = novo[0];

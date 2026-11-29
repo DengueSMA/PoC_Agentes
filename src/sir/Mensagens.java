@@ -6,7 +6,7 @@ public final class Mensagens {
     public static final String ONTOLOGIA = "dengue-sir";
     public static final String CONVERSA_PASSO = "passo-";
     public static final String CONVERSA_REINICIAR = "reiniciar-";
-    public static final String CONVERSA_EXPOSICAO = "exposicao-";
+    public static final String CONVERSA_RECUPERAR = "recuperar-";
     public static final String PREFIXO_CELULA = "celula-";
 
     private Mensagens() {
@@ -18,6 +18,12 @@ public final class Mensagens {
 
     public static boolean ehCelula(AID aid) {
         return aid != null && aid.getLocalName().startsWith(PREFIXO_CELULA);
+    }
+
+    /** Pedido que impõe um estado à célula: o Recomeçar ou a restauração de uma recuperação. */
+    public static boolean ehReinicio(String conversa) {
+        return conversa != null
+                && (conversa.startsWith(CONVERSA_REINICIAR) || conversa.startsWith(CONVERSA_RECUPERAR));
     }
 
     public static AID aidCelula(int x, int y) {

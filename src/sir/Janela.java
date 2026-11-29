@@ -28,7 +28,8 @@ public class Janela extends JFrame implements OuvinteSimulacao {
     private static final double ESCALA_I = 0.75;
 
     private final Parametros parametros;
-    private final JLabel status = new JLabel("<html>Criando agentes...<br>&nbsp;</html>");
+    // Três linhas reservadas desde o início: a terceira mostra se a execução foi recuperada.
+    private final JLabel status = new JLabel("<html>Criando agentes...<br>&nbsp;<br>&nbsp;</html>");
     private final JButton botaoIniciar = new JButton("Iniciar");
     private final JButton botaoRecomecar = new JButton("Recomeçar");
     private final Mapa mapaTodos = new Mapa("S, I e R juntos", true, Janela::misturar);
@@ -37,6 +38,7 @@ public class Janela extends JFrame implements OuvinteSimulacao {
     private final Mapa mapaR = new Mapa("Recuperados (r)", false, (inst, x, y) -> gradiente(COR_R, inst.r()[x][y]));
     private final Grafico grafico = new Grafico();
     private boolean rodando = false;
+    private int recuperacoes = 0; // desde o início ou o último Recomeçar
 
     public Janela(Parametros parametros) {
         super("Simulador SIR celular - agentes JADE");
@@ -83,7 +85,7 @@ public class Janela extends JFrame implements OuvinteSimulacao {
             rodando = false;
             botaoIniciar.setEnabled(false);
             botaoRecomecar.setEnabled(false);
-            status.setText("<html>Recomeçando: as células estão voltando ao estado inicial...<br>&nbsp;</html>");
+            status.setText("<html>Recomeçando: as células estão voltando ao estado inicial...<br>&nbsp;<br>&nbsp;</html>");
         });
     }
 
@@ -102,20 +104,53 @@ public class Janela extends JFrame implements OuvinteSimulacao {
                 grafico.limpar();
                 rodando = false;
                 botaoIniciar.setText("Iniciar");
+                recuperacoes = 0;
             }
+            recuperacoes += inst.recuperacoes();
             for (Mapa mapa : new Mapa[]{mapaTodos, mapaS, mapaI, mapaR}) {
                 mapa.instantaneo = inst;
             }
             grafico.adicionar(inst);
             int celulas = inst.lado() * inst.lado();
+            String recuperada = recuperacoes == 0 ? "<br>&nbsp;"
+                    : String.format("<br><font color='#b35c00'><b>Execução recuperada %d vez(es)</b>"
+                            + " &nbsp; detalhes em saida/execucao.log</font>", recuperacoes);
             status.setText(String.format("<html><b>t = %d / %d</b> &nbsp;&nbsp; S = %.1f%% &nbsp; I = %.1f%% &nbsp; R = %.1f%%"
-                            + "<br>células com infectados: %d &nbsp;&nbsp; mensagens no passo: %d (%d ms)</html>",
+                            + "<br>células com infectados: %d &nbsp;&nbsp; mensagens no passo: %d (%d ms)%s</html>",
                     inst.t(), parametros.passos(), 100 * inst.totalS() / celulas, 100 * inst.totalI() / celulas,
-                    100 * inst.totalR() / celulas, inst.celulasInfectadas(), inst.mensagens(), inst.duracaoMs()));
+                    100 * inst.totalR() / celulas, inst.celulasInfectadas(), inst.mensagens(), inst.duracaoMs(),
+                    recuperada));
             botaoIniciar.setEnabled(true);
             botaoRecomecar.setEnabled(true);
             repaint();
         });
+    }
+
+    @Override
+    public void registro(Nivel nivel, String texto) {
+        if (nivel == Nivel.INFO) {
+            return;
+        }
+        SwingUtilities.invokeLater(() -> {
+            String cor = nivel == Nivel.ERRO ? "#c62828" : "#b35c00";
+            String rotulo = nivel == Nivel.ERRO ? "Falha" : "Recuperando";
+            status.setText("<html><font color='" + cor + "'><b>" + rotulo + ":</b> " + escapar(resumir(texto))
+                    + "</font><br>Detalhes em saida/execucao.log<br>&nbsp;</html>");
+            if (nivel == Nivel.ERRO) {
+                rodando = false;
+                botaoIniciar.setText("Continuar");
+                botaoIniciar.setEnabled(true);
+                botaoRecomecar.setEnabled(true);
+            }
+        });
+    }
+
+    private static String resumir(String texto) {
+        return texto.length() <= 160 ? texto : texto.substring(0, 157) + "...";
+    }
+
+    private static String escapar(String texto) {
+        return texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     @Override
