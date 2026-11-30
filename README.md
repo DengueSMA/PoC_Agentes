@@ -38,6 +38,15 @@ um JDK 25 e aceite o aviso do nível de linguagem 25. As configurações **Simul
 | `janela` | true | `false` roda sem interface |
 | `limite` | 10000 | ms sem resposta até o coordenador recuperar as células |
 | `sniffer` | false | abre o Sniffer do JADE |
+| `rma` | false | abre o RMA do JADE (para derrubar ou suspender células na mão e testar a recuperação) |
+
+Valores fora do esperado (por exemplo `lado=0` ou `janela=sim`) encerram o programa com uma mensagem de erro.
+
+## Rede
+
+A plataforma JADE escuta na porta 1099 **só em `127.0.0.1`**: outras máquinas da rede não conseguem se conectar
+nem mandar mensagens aos agentes. Isso fica em `src/sir/Plataforma.java`. A porta precisa estar livre; se uma
+simulação já estiver aberta, feche-a antes de rodar outra.
 
 ## Saída
 

@@ -15,6 +15,8 @@ Variáveis opcionais: IDEA_CONFIG (pasta de configuração do IntelliJ).
 """
 
 import glob
+import hashlib
+import json
 import os
 import re
 import shutil
@@ -28,7 +30,9 @@ from pathlib import Path
 
 NOME_SDK = "25"
 CASA = Path.home()
-URL_JDK = "https://api.adoptium.net/v3/binary/latest/25/ga/linux/x64/jdk/hotspot/normal/eclipse"
+# A API da Adoptium devolve o link do JDK e o SHA-256 oficial; o download só é usado se o hash conferir.
+URL_JDK = ("https://api.adoptium.net/v3/assets/latest/25/hotspot"
+           "?architecture=x64&image_type=jdk&os=linux&vendor=eclipse")
 
 
 def falhar(mensagem):
@@ -51,13 +55,39 @@ def achar_jdk():
     destino.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destino) as tmp:
         arquivo = Path(tmp) / "jdk25.tar.gz"
-        urllib.request.urlretrieve(URL_JDK, arquivo)
+        baixar_conferido(arquivo)
         with tarfile.open(arquivo) as pacote:
             pacote.extractall(tmp, filter="data")
         extraido = next(p for p in Path(tmp).iterdir() if p.is_dir() and (p / "bin" / "javac").exists())
         final = destino / ("temurin-" + extraido.name.removeprefix("jdk-").split("+")[0])
         extraido.rename(final)
     return final
+
+
+def abrir_url(url, timeout):
+    # A API da Adoptium recusa (403) o identificador padrão do urllib; manda um nome de cliente genérico.
+    pedido = urllib.request.Request(url, headers={"User-Agent": "configurar-intellij/1.0"})
+    return urllib.request.urlopen(pedido, timeout=timeout)
+
+
+def pacote_oficial():
+    """Link e SHA-256 do JDK 25 mais recente, segundo a API da Adoptium."""
+    with abrir_url(URL_JDK, timeout=60) as resposta:
+        pacote = json.load(resposta)[0]["binary"]["package"]
+    return pacote["link"], pacote["checksum"].lower()
+
+
+def baixar_conferido(arquivo):
+    """Baixa o JDK e confere o SHA-256 antes de qualquer extração, para não instalar um arquivo adulterado."""
+    link, esperado = pacote_oficial()
+    soma = hashlib.sha256()
+    with abrir_url(link, timeout=600) as resposta, open(arquivo, "wb") as saida:
+        while bloco := resposta.read(1 << 20):
+            soma.update(bloco)
+            saida.write(bloco)
+    if soma.hexdigest() != esperado:
+        falhar(f"o SHA-256 do JDK baixado não confere com o publicado pela Adoptium ({esperado}); nada foi instalado.")
+    print(f"JDK conferido: SHA-256 {esperado}")
 
 
 def achar_config():

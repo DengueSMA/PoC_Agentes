@@ -49,4 +49,12 @@ public final class Mensagens {
     public static String[] campos(String conteudo) {
         return conteudo.split(";");
     }
+
+    /** Trecho curto do conteúdo, para registrar uma mensagem descartada sem despejar texto grande no log. */
+    public static String resumo(String conteudo) {
+        if (conteudo == null) {
+            return "(vazio)";
+        }
+        return conteudo.length() <= 80 ? conteudo : conteudo.substring(0, 77) + "...";
+    }
 }

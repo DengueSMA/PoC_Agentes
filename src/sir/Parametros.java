@@ -31,17 +31,41 @@ public record Parametros(int lado, int passos, long intervaloMs, boolean janela,
             if (chaveValor.length != 2) {
                 throw new IllegalArgumentException("Argumento deve ser chave=valor: " + arg);
             }
-            switch (chaveValor[0]) {
-                case "lado" -> lado = Integer.parseInt(chaveValor[1]);
-                case "passos" -> passos = Integer.parseInt(chaveValor[1]);
-                case "intervalo" -> intervaloMs = Long.parseLong(chaveValor[1]);
-                case "janela" -> janela = Boolean.parseBoolean(chaveValor[1]);
-                case "sniffer" -> sniffer = Boolean.parseBoolean(chaveValor[1]);
-                case "limite" -> limiteMs = Long.parseLong(chaveValor[1]);
-                case "rma" -> rma = Boolean.parseBoolean(chaveValor[1]);
-                default -> throw new IllegalArgumentException("Parâmetro desconhecido: " + chaveValor[0]);
+            String chave = chaveValor[0], valor = chaveValor[1];
+            switch (chave) {
+                case "lado" -> lado = (int) inteiro(chave, valor, 1);
+                case "passos" -> passos = (int) inteiro(chave, valor, 0);
+                case "intervalo" -> intervaloMs = inteiro(chave, valor, 0);
+                case "janela" -> janela = simOuNao(chave, valor);
+                case "sniffer" -> sniffer = simOuNao(chave, valor);
+                case "limite" -> limiteMs = inteiro(chave, valor, 1);
+                case "rma" -> rma = simOuNao(chave, valor);
+                default -> throw new IllegalArgumentException("Parâmetro desconhecido: " + chave);
             }
         }
         return new Parametros(lado, passos, intervaloMs, janela, sniffer, limiteMs, rma);
+    }
+
+    // Sem esta checagem, lado negativo derrubaria o coordenador e deixaria o processo pendurado.
+    private static long inteiro(String chave, String valor, long minimo) {
+        long numero;
+        try {
+            numero = Long.parseLong(valor.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(chave + " deve ser um número inteiro: " + valor);
+        }
+        if (numero < minimo || numero > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException(chave + " deve estar entre " + minimo + " e " + Integer.MAX_VALUE
+                    + ": " + valor);
+        }
+        return numero;
+    }
+
+    private static boolean simOuNao(String chave, String valor) {
+        return switch (valor.trim().toLowerCase()) {
+            case "true" -> true;
+            case "false" -> false;
+            default -> throw new IllegalArgumentException(chave + " deve ser true ou false: " + valor);
+        };
     }
 }

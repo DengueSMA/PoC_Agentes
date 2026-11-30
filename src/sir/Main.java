@@ -1,8 +1,5 @@
 package sir;
 
-import jade.core.Profile;
-import jade.core.ProfileImpl;
-import jade.core.Runtime;
 import jade.wrapper.AgentController;
 import jade.wrapper.ContainerController;
 
@@ -13,12 +10,16 @@ import java.util.List;
 
 public class Main {
     public static void main(String[] args) throws Exception {
-        Parametros parametros = Parametros.deArgumentos(args);
+        Parametros parametros;
+        try {
+            parametros = Parametros.deArgumentos(args);
+        } catch (IllegalArgumentException e) {
+            System.err.println("Parâmetro inválido: " + e.getMessage());
+            System.exit(2);
+            return;
+        }
 
-        Profile perfil = new ProfileImpl();
-        perfil.setParameter(Profile.LOCAL_HOST, "127.0.0.1");
-        perfil.setParameter(Profile.NO_MTP, "true");
-        ContainerController container = Runtime.instance().createMainContainer(perfil);
+        ContainerController container = Plataforma.criarContainerPrincipal();
 
         List<OuvinteSimulacao> ouvintes = new ArrayList<>();
         ExportadorCsv exportador = new ExportadorCsv(Path.of("saida"));

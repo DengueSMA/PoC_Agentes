@@ -77,6 +77,40 @@ for modo in morte1 morte3 travada persistente; do
     else falha "$modo" "$R/$modo"; fi
 done
 
+echo "5. Segurança"
+# A plataforma JADE só pode escutar em 127.0.0.1, nunca em todas as interfaces de rede.
+mkdir -p "$R/rede"
+(cd "$R/rede" && timeout 120 "$JDK/bin/java" -cp "$CP" sir.Main lado=10 passos=100 intervalo=100 janela=false \
+    > saida.txt 2>&1) &
+for _ in $(seq 1 60); do ss -ltn | grep -q ':1099 ' && break; sleep 0.5; done
+escuta=$(ss -ltn | awk '$4 ~ /:1099$/ {print $4}' | sort -u | tr '\n' ' ')
+# Prova prática: conectar pelo IP da rede local desta máquina (não o loopback) tem de ser recusado.
+ip_rede=$(hostname -I 2>/dev/null | awk '{print $1}')
+de_fora="sem IP de rede para testar"
+if [ -n "$ip_rede" ]; then
+    if timeout 3 bash -c "exec 3<>/dev/tcp/$ip_rede/1099" 2>/dev/null; then de_fora="ACEITA"; else de_fora="recusada"; fi
+fi
+wait
+case "$escuta" in
+    "127.0.0.1:1099 "|"[::ffff:127.0.0.1]:1099 ")
+        if [ "$de_fora" != "ACEITA" ]; then ok "rede: porta 1099 só no loopback ($escuta); conexão por $ip_rede $de_fora"
+        else falha "rede: conexão por $ip_rede aceita" "$R/rede"; fi ;;
+    *) falha "rede: porta 1099 escutando em '$escuta'" "$R/rede" ;;
+esac
+# Mensagens malformadas de um intruso são descartadas e a simulação conclui igual ao autômato.
+executa intruso sir.TesteMensagemInvalida
+descartadas=$(grep -c "mensagem descartada" "$R/intruso/saida.txt")
+if grep -q "concluiu = true" "$R/intruso/saida.txt" && [ "$descartadas" -eq 4 ] && automato "$R/intruso"; then
+    ok "mensagens: 4 malformadas descartadas, simulação igual ao autômato"
+else falha "mensagens: malformadas ($descartadas descartadas)" "$R/intruso"; fi
+# Parâmetro inválido encerra na hora com erro claro, em vez de deixar o processo pendurado.
+mkdir -p "$R/parametros"
+(cd "$R/parametros" && timeout 30 "$JDK/bin/java" -cp "$CP" sir.Main lado=-3 janela=false > saida.txt 2>&1)
+codigo=$?
+if [ "$codigo" -eq 2 ] && grep -q "Parâmetro inválido: lado deve estar entre 1" "$R/parametros/saida.txt"; then
+    ok "parâmetros: lado=-3 recusado na hora, com mensagem clara"
+else falha "parâmetros: lado=-3 (código de saída $codigo)" "$R/parametros"; fi
+
 echo
 if [ $falhas -eq 0 ]; then echo "TUDO PASSOU. Resultados e logs em testes/resultados/"; else echo "$falhas teste(s) falharam."; fi
 exit $falhas

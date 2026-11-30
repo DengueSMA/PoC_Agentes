@@ -1,8 +1,5 @@
 package sir;
 
-import jade.core.Profile;
-import jade.core.ProfileImpl;
-import jade.core.Runtime;
 import jade.wrapper.AgentController;
 import java.nio.file.Path;
 import java.util.List;
@@ -12,10 +9,7 @@ public class TesteRecomecar {
     static final BlockingQueue<String> eventos = new LinkedBlockingQueue<>();
     public static void main(String[] args) throws Exception {
         Parametros p = Parametros.deArgumentos(new String[]{"lado=50", "passos=35", "intervalo=0", "janela=true"});
-        Profile perfil = new ProfileImpl();
-        perfil.setParameter(Profile.LOCAL_HOST, "127.0.0.1");
-        perfil.setParameter(Profile.NO_MTP, "true");
-        var container = Runtime.instance().createMainContainer(perfil);
+        var container = Plataforma.criarContainerPrincipal();
         OuvinteSimulacao ouvinte = new OuvinteSimulacao() {
             public void passoConcluido(Instantaneo inst) { eventos.add("passo " + inst.t()); }
             public void simulacaoConcluida() { eventos.add("fim"); }

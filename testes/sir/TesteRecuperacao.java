@@ -1,7 +1,5 @@
 package sir;
 
-import jade.core.*;
-import jade.core.Runtime;
 import jade.wrapper.*;
 
 import java.nio.file.Path;
@@ -25,10 +23,7 @@ public class TesteRecuperacao {
         String modo = a[0];
         String limite = modo.equals("travada") ? "2000" : "10000";
         Parametros p = Parametros.deArgumentos(new String[]{"lado=50", "passos=35", "intervalo=0", "janela=false", "limite=" + limite});
-        Profile pf = new ProfileImpl();
-        pf.setParameter(Profile.LOCAL_HOST, "127.0.0.1");
-        pf.setParameter(Profile.NO_MTP, "true");
-        c = Runtime.instance().createMainContainer(pf);
+        c = Plataforma.criarContainerPrincipal();
         AtomicInteger ultimo = new AtomicInteger();
         CountDownLatch fim = new CountDownLatch(1);
         CountDownLatch erro = new CountDownLatch(1);

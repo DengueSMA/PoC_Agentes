@@ -46,20 +46,26 @@ public class CelulaAgent extends Agent {
                     block();
                     return;
                 }
-                switch (msg.getPerformative()) {
-                    case ACLMessage.REQUEST -> {
-                        if (Mensagens.ehReinicio(msg.getConversationId())) {
-                            tratarReinicio(msg);
-                        } else {
-                            tratarPasso(msg);
+                // Conteúdo malformado é descartado com aviso, em vez de derrubar a célula.
+                try {
+                    switch (msg.getPerformative()) {
+                        case ACLMessage.REQUEST -> {
+                            if (Mensagens.ehReinicio(msg.getConversationId())) {
+                                tratarReinicio(msg);
+                            } else {
+                                tratarPasso(msg);
+                            }
+                        }
+                        case ACLMessage.INFORM -> tratarExposicao(msg);
+                        default -> {
+                            ACLMessage resposta = msg.createReply();
+                            resposta.setPerformative(ACLMessage.NOT_UNDERSTOOD);
+                            send(resposta);
                         }
                     }
-                    case ACLMessage.INFORM -> tratarExposicao(msg);
-                    default -> {
-                        ACLMessage resposta = msg.createReply();
-                        resposta.setPerformative(ACLMessage.NOT_UNDERSTOOD);
-                        send(resposta);
-                    }
+                } catch (RuntimeException e) {
+                    System.err.println(getLocalName() + ": mensagem descartada de " + msg.getSender().getLocalName()
+                            + " (" + e.getClass().getSimpleName() + "): " + Mensagens.resumo(msg.getContent()));
                 }
             }
         });

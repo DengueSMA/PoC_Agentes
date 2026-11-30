@@ -340,17 +340,34 @@ public class CoordenadorAgent extends Agent {
                 }
                 return;
             }
-            String[] nome = remetente.getLocalName().split("-");
-            int x = Integer.parseInt(nome[1]);
-            int y = Integer.parseInt(nome[2]);
+            // Lê tudo antes de mudar o estado: uma resposta malformada é descartada com aviso, sem derrubar o
+            // coordenador. A célula fica sem resposta e o tempo-limite a recupera.
+            int x, y;
+            double sNovo, iNovo, rNovo;
+            try {
+                String[] nome = remetente.getLocalName().split("-");
+                x = Integer.parseInt(nome[1]);
+                y = Integer.parseInt(nome[2]);
+                int lado = parametros.lado();
+                if (x < 0 || y < 0 || x >= lado || y >= lado) {
+                    throw new IllegalArgumentException("célula fora da grade");
+                }
+                String[] campos = Mensagens.campos(msg.getContent());
+                sNovo = Double.parseDouble(campos[1]);
+                iNovo = Double.parseDouble(campos[2]);
+                rNovo = Double.parseDouble(campos[3]);
+            } catch (RuntimeException e) {
+                System.err.println("Coordenador: resposta descartada de " + remetente.getLocalName() + " ("
+                        + e.getClass().getSimpleName() + "): " + Mensagens.resumo(msg.getContent()));
+                return;
+            }
             if (!pedido[x][y] || respondeu[x][y]) {
                 return;
             }
             respondeu[x][y] = true;
-            String[] campos = Mensagens.campos(msg.getContent());
-            s[x][y] = Double.parseDouble(campos[1]);
-            i[x][y] = Double.parseDouble(campos[2]);
-            r[x][y] = Double.parseDouble(campos[3]);
+            s[x][y] = sNovo;
+            i[x][y] = iNovo;
+            r[x][y] = rNovo;
             if (msg.getPerformative() == ACLMessage.FAILURE) {
                 registrar(Nivel.ERRO, "Proporção inválida em " + remetente.getLocalName() + ": "
                         + msg.getContent() + " (simulação pausada)");
