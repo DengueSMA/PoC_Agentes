@@ -16,6 +16,10 @@
     <!-- 4.6.0-pos-java25 (padrão) ou 4.6.0 (original). Ver README. -->
     <jade.version>4.6.0-pos-java25</jade.version>
     <exec.mainClass>sir.Main</exec.mainClass>
+    <!-- SonarQube Cloud (análise feita pelo GitHub Actions, em .github/workflows/sonar.yml) -->
+    <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+    <sonar.organization>dengue-sma</sonar.organization>
+    <sonar.projectKey>Dengue-SMA_POC-ambiente-geo</sonar.projectKey>
   </properties>
 
   <!-- O JADE não está no Maven Central: os jars ficam versionados no próprio projeto, em repo/. -->
