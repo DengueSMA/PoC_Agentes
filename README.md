@@ -1,4 +1,4 @@
-# POC-ambiente-geo
+# PoC_Agentes
 
 Simulador SIR celular (um agente JADE por célula da grade), com recuperação automática de células que falham.
 

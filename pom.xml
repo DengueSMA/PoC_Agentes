@@ -7,7 +7,7 @@
   <groupId>br.unb.dengue</groupId>
   <artifactId>poc-ambiente-geo</artifactId>
   <version>0.1.0</version>
-  <name>POC-ambiente-geo</name>
+  <name>PoC_Agentes</name>
   <description>Simulador SIR celular com agentes JADE</description>
 
   <properties>
