@@ -1,0 +1,42 @@
+--- a/src/jade/core/Runtime.java
++++ b/src/jade/core/Runtime.java
+@@ -291,16 +291,11 @@
+ 			theContainer = null;
+ 
+ 			//#MIDP_EXCLUDE_BEGIN
+-			try {
+-				criticalThreads.destroy();
+-			}
+-			catch(IllegalThreadStateException itse) {
+-				myLogger.log(Logger.WARNING, "Time-critical threads still active: ");
+-				criticalThreads.list();
+-			}
+-			finally {
+-				criticalThreads = null;
+-			}
++			// PATCH pos-Java 25: ThreadGroup.destroy() esta marcado para remocao (desde o Java 16);
++			// no Java 17 ainda funciona e no Java 25 ja nao faz nada. Se for removido, o NoSuchMethodError pularia o
++			// t.start() abaixo e os terminadores (incluindo o encerramento da JVM) nao rodariam.
++			// O grupo e coletado sozinho quando fica vazio, entao basta soltar a referencia.
++			criticalThreads = null;
+ 			//#MIDP_EXCLUDE_END
+ 			t.start();
+ 		}
+--- a/src/jade/core/behaviours/ThreadedBehaviourFactory.java
++++ b/src/jade/core/behaviours/ThreadedBehaviourFactory.java
+@@ -399,12 +399,9 @@
+ 				threadState = INTERRUPTED_STATE;
+ 				myLogger.log(Logger.WARNING, "Threaded behaviour "+myBehaviour.getBehaviourName()+" interrupted before termination");
+ 			}
+-			catch (ThreadDeath td) {
+-				threadState = INTERRUPTED_STATE;
+-				myLogger.log(Logger.WARNING, "Threaded behaviour "+myBehaviour.getBehaviourName()+" stopped before termination");
+-				// ThreadDeath errors should always be propagated so that the top level handler can perform the necessary clean up
+-				throw td;
+-			}
++			// PATCH pos-Java 25: o catch de ThreadDeath foi retirado. ThreadDeath esta marcado para
++			// remocao (desde o Java 20) e so era lancado por Thread.stop(), que desde o Java 20 nao
++			// para mais threads. Com a classe removida do Java, esta classe nem carregaria.
+ 			catch (Throwable t) {
+ 				threadState = ERROR_STATE;
+ 				t.printStackTrace();

@@ -1,0 +1,32 @@
+# Compila o projeto e envia a análise de qualidade para o SonarQube Cloud.
+# Roda a cada push na main e em cada pull request. Precisa do secret SONAR_TOKEN no repositório.
+name: SonarQube Cloud
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  analise:
+    name: Compilar e analisar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # histórico completo: a Sonar usa para saber em que commit cada problema surgiu
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Compilar e analisar
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: ./mvnw -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar

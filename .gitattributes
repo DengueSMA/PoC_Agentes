@@ -1,0 +1,5 @@
+# O mvnw precisa de LF para rodar no Linux/macOS; o mvnw.cmd, de CRLF no Windows.
+mvnw text eol=lf
+*.sh text eol=lf
+mvnw.cmd text eol=crlf
+*.jar binary

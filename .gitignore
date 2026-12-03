@@ -1,3 +1,10 @@
 out/
+target/
 APDescription.txt
 MTPs-Main-Container.txt
+saida/
+
+# Configuração local do IntelliJ: ele recria tudo a partir do pom.xml ao abrir a pasta.
+# As configurações de execução compartilhadas ficam em .run/.
+.idea/
+*.iml

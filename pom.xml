@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>br.unb.dengue</groupId>
+  <artifactId>poc-ambiente-geo</artifactId>
+  <version>0.1.0</version>
+  <name>POC-ambiente-geo</name>
+  <description>Simulador SIR celular com agentes JADE</description>
+
+  <properties>
+    <maven.compiler.release>25</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <!-- 4.6.0-pos-java25 (padrão) ou 4.6.0 (original). Ver README. -->
+    <jade.version>4.6.0-pos-java25</jade.version>
+    <exec.mainClass>sir.Main</exec.mainClass>
+    <!-- SonarQube Cloud (análise feita pelo GitHub Actions, em .github/workflows/sonar.yml) -->
+    <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+    <sonar.organization>dengue-sma</sonar.organization>
+    <sonar.projectKey>Dengue-SMA_POC-ambiente-geo</sonar.projectKey>
+  </properties>
+
+  <!-- O JADE não está no Maven Central: os jars ficam versionados no próprio projeto, em repo/. -->
+  <repositories>
+    <repository>
+      <id>repo-do-projeto</id>
+      <url>file://${project.basedir}/repo</url>
+    </repository>
+  </repositories>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.tilab.jade</groupId>
+      <artifactId>jade</artifactId>
+      <version>${jade.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>commons-codec</groupId>
+      <artifactId>commons-codec</artifactId>
+      <!-- a mesma versão (e o mesmo arquivo) que acompanha o JADE 4.6.0 -->
+      <version>1.3</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <!-- Mantém a pasta src/ como está, sem mover para src/main/java. -->
+    <sourceDirectory>src</sourceDirectory>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-clean-plugin</artifactId>
+          <version>3.4.1</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-resources-plugin</artifactId>
+          <version>3.3.1</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-jar-plugin</artifactId>
+          <version>3.4.2</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-dependency-plugin</artifactId>
+          <version>3.8.1</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.5.0</version>
+      </plugin>
+    </plugins>
+  </build>
+</project>

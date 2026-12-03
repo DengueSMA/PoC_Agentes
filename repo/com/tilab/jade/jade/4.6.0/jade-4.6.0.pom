@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.tilab.jade</groupId>
+  <artifactId>jade</artifactId>
+  <version>4.6.0</version>
+  <name>JADE</name>
+  <description>JADE 4.6.0 original (revisão SVN 6869, Telecom Italia).</description>
+  <licenses>
+    <license>
+      <name>GNU Lesser General Public License 2.1</name>
+      <url>https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html</url>
+    </license>
+  </licenses>
+</project>

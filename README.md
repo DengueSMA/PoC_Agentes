@@ -1,1 +1,70 @@
 # POC-ambiente-geo
+
+Simulador SIR celular (um agente JADE por célula da grade), com recuperação automática de células que falham.
+
+## Requisitos
+
+- **JDK 25** (LTS). É a única instalação manual. O Maven, o JADE e as demais dependências vêm pelo projeto.
+- Internet no primeiro uso, para o Maven Wrapper baixar o Maven 3.9.9 e os plugins.
+
+## Rodar
+
+Linux/macOS:
+
+```bash
+./mvnw compile exec:java -Dexec.args="lado=50 passos=60 intervalo=150"
+```
+
+Windows (PowerShell):
+
+```powershell
+.\mvnw.cmd compile exec:java "-Dexec.args=lado=50 passos=60 intervalo=150"
+```
+
+Se o Maven reclamar de "release version 25 not supported", o `JAVA_HOME` está apontando para um JDK antigo.
+
+No **IntelliJ**: *File → Open* na pasta do projeto. Ele importa o `pom.xml` sozinho; se pedir, escolha
+um JDK 25 e aceite o aviso do nível de linguagem 25. As configurações **SimuladorSIR**, **TesteFalhas** e
+**HelloWorld** vêm em `.run/`. Se os arquivos não aparecerem no painel, use *Reload All Maven Projects*
+(`Ctrl+Shift+A`).
+
+## Parâmetros
+
+| Parâmetro | Padrão | O que é |
+| --- | --- | --- |
+| `lado` | 50 | lado da grade (lado × lado agentes) |
+| `passos` | 60 | passos da simulação |
+| `intervalo` | 150 | pausa entre passos, em ms |
+| `janela` | true | `false` roda sem interface |
+| `limite` | 10000 | ms sem resposta até o coordenador recuperar as células |
+| `sniffer` | false | abre o Sniffer do JADE |
+| `rma` | false | abre o RMA do JADE (para derrubar ou suspender células na mão e testar a recuperação) |
+
+Valores fora do esperado (por exemplo `lado=0` ou `janela=sim`) encerram o programa com uma mensagem de erro.
+
+## Rede
+
+A plataforma JADE escuta na porta 1099 **só em `127.0.0.1`**: outras máquinas da rede não conseguem se conectar
+nem mandar mensagens aos agentes. Isso fica em `src/sir/Plataforma.java`. A porta precisa estar livre; se uma
+simulação já estiver aberta, feche-a antes de rodar outra.
+
+## Saída
+
+Cada execução vai para uma pasta própria, `saida/AAAA-MM-DD_HH-MM-SS/` (abrir o programa e cada
+Recomeçar começam uma execução nova). Dentro dela:
+
+- `serie.csv`: totais por passo, com a coluna `recuperacoes`;
+- `grade_i_tNN.csv`: a grade de infectados a cada 5 passos;
+- `execucao.log`: parâmetros, recuperações e, no fim, se a execução foi recuperada.
+
+O nome da pasta mais recente fica em `saida/ultima.txt`, e a janela mostra onde a execução está sendo salva.
+
+## JADE
+
+O JADE 4.6.0 é a última versão oficial e não está no Maven Central, então os jars ficam em `repo/`:
+
+- `4.6.0-pos-java25` (padrão): o 4.6.0 sem as chamadas que o Java está removendo
+  (`ThreadGroup.destroy()` e `ThreadDeath`). O patch está em `repo/jade-4.6.0-pos-java25.patch`.
+- `4.6.0`: o original. Para usá-lo: `./mvnw -Djade.version=4.6.0 compile exec:java`.
+
+O JADE é LGPL (`repo/LICENSE-JADE.txt`); os fontes de cada versão estão nos `-sources.jar` de `repo/`.
