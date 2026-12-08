@@ -1,11 +1,11 @@
 """
 Compara a saída do simulador com agentes (grade_i_tNN.csv) com o autômato de
-referência em laço (POC-modelos/docs/automato_sir.py), célula a célula.
+referência em laço (DOC_DengueSMA/docs/automato_sir.py), célula a célula.
 
-Uso (na raiz de POC-ambiente-geo, depois de rodar o simulador 50x50 por pelo menos 35 passos):
-    python scripts/comparar_com_automato.py [caminho/para/POC-modelos] [pasta-da-execucao]
+Uso (na raiz de PoC_Agentes, depois de rodar o simulador 50x50 por pelo menos 35 passos):
+    python testes/comparar_com_automato.py [caminho/para/DOC_DengueSMA] [pasta-da-execucao]
 
-Por padrão procura POC-modelos ao lado de POC-ambiente-geo (pasta Dengue-SMA) e compara a
+Por padrão procura o DOC_DengueSMA clonado ao lado de PoC_Agentes e compara a
 execução mais recente (a pasta indicada em saida/ultima.txt).
 """
 
@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 RAIZ = Path(__file__).resolve().parent.parent
-POC_MODELOS = Path(sys.argv[1]) if len(sys.argv) > 1 else RAIZ.parent / "POC-modelos"
+POC_MODELOS = Path(sys.argv[1]) if len(sys.argv) > 1 else RAIZ.parent / "DOC_DengueSMA"
 sys.path.insert(0, str(POC_MODELOS / "docs"))
 import automato_sir  # noqa: E402
 

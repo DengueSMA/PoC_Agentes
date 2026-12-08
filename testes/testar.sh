@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Roda todos os testes do simulador e diz PASSOU/FALHOU em cada um. Uso: ./testes/testar.sh
 # Variáveis opcionais: JDK (pasta do JDK), JADE_VERSION (4.6.0-pos-java25 ou 4.6.0),
-# POC_MODELOS (para a comparação com o autômato).
+# POC_MODELOS (pasta do DOC_DengueSMA, com o autômato de referência; padrão: clonado ao lado deste repositório).
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 JDK="${JDK:-$HOME/.jdks/temurin-25.0.5.1}"
-POC_MODELOS="${POC_MODELOS:-$HOME/Downloads/Dengue-SMA/POC-modelos}"
+POC_MODELOS="${POC_MODELOS:-$(dirname "$RAIZ")/DOC_DengueSMA}"
 R="$RAIZ/testes/resultados"
 falhas=0
 
