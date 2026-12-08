@@ -1,9 +1,14 @@
 # PoC_Agentes
 
+> [!NOTE]
+> O conteúdo desta prova de conceito está sendo publicado.
+
 Simulador SIR celular (um agente JADE por célula da grade), com recuperação automática de células que falham. É a
 prova de conceito de agentes do TCC **Sistemas Multiagentes e Dengue: Uma Simulação *in silico* Orientada a Dados Abertos**, da organização
 [DengueSMA](https://github.com/DengueSMA): mostra que o autômato celular SIR pode ser executado como Sistema
 Multiagentes no JADE, com o mesmo resultado do autômato de referência.
+
+![Simulação SIR com 2500 agentes JADE (grade 50 × 50, 60 passos): a infecção parte de uma célula e se espalha em onda](docs/simulacao-sir.gif)
 
 | Repositório | Conteúdo |
 |---|---|
